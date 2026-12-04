@@ -4,6 +4,7 @@ import type { Express, Request, Response } from "express";
 import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME, ONE_YEAR_MS } from "../../shared/const.js";
 import { FRIEND_INVITE_CODE, friendInvitePath } from "../../shared/friendInvite.js";
+import { normalizeSignupSource, SIGNUP_SOURCE_COOKIE } from "../../shared/signupSource.js";
 import * as db from "../db.js";
 import { getSessionCookieOptions } from "./cookies.js";
 import { ENV } from "./env.js";
@@ -64,8 +65,9 @@ export function registerOAuthRoutes(app: Express) {
   });
 
   app.get("/api/auth/google/callback", async (req, res) => {
+    const cookies = parse(req.headers.cookie ?? "");
     const [cookieState = "", inviteCode, signature, extra] =
-      (parse(req.headers.cookie ?? "")[GOOGLE_STATE_COOKIE] ?? "").split(".");
+      (cookies[GOOGLE_STATE_COOKIE] ?? "").split(".");
     res.clearCookie(GOOGLE_STATE_COOKIE, { ...getSessionCookieOptions(req), path: "/api/auth/google" });
     const state = typeof req.query.state === "string" ? req.query.state : "";
     if (!matches(cookieState, state) || (inviteCode !== undefined && (
@@ -97,9 +99,16 @@ export function registerOAuthRoutes(app: Express) {
       const email = profile.email_verified === true && typeof profile.email === "string" ? profile.email : null;
       openId = `google:${profile.sub}`;
       const name = typeof profile.name === "string" ? profile.name : "";
-      await db.upsertUser({ openId, name, email, loginMethod: "google", lastSignedIn: new Date() });
+      const signupSource = normalizeSignupSource(cookies[SIGNUP_SOURCE_COOKIE]);
+      await db.upsertUser({
+        openId, name, email, loginMethod: "google", lastSignedIn: new Date(),
+        ...(signupSource ? { signupSource } : {}),
+      });
       const session = await sdk.createSessionToken(openId, { name });
       res.cookie(COOKIE_NAME, session, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
+      if (cookies[SIGNUP_SOURCE_COOKIE] !== undefined) {
+        res.clearCookie(SIGNUP_SOURCE_COOKIE, getSessionCookieOptions(req));
+      }
     } catch {
       console.error("[OAuth] Google callback failed");
       res.status(502).json({ error: "Google login failed. Please try again." });
