@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUpRight, CalendarDays, ChartNoAxesCombined, Check, Image, LockKeyhole, NotebookPen, Timer, Users, Waves, Wind } from "lucide-react";
-import { getLoginUrl } from "@/const";
+import { APP_LOGO, getLoginUrl } from "@/const";
 import LandingPreviewImage from "@/components/LandingPreviewImage";
 import "./landing.css";
 
@@ -51,7 +51,7 @@ export default function Landing() {
       <a className="landing-skip" href="#main">跳至主要內容</a>
       <header className="landing-header landing-container">
         <a href="/" className="landing-brand" aria-label="WaveShare 浪旅誌首頁">
-          <span className="landing-brand-icon"><Waves aria-hidden="true" size={25} /></span>
+          <img className="landing-brand-icon" src={APP_LOGO} alt="" width="980" height="680" />
           <span>WaveShare <span className="landing-brand-zh">浪旅誌</span></span>
         </a>
         <a className="landing-header-link" href={getLoginUrl()}>登入 <ArrowUpRight aria-hidden="true" size={16} /></a>
@@ -79,20 +79,14 @@ export default function Landing() {
             <a href="#features" className="landing-explore">先看看 WaveShare <ArrowDown aria-hidden="true" size={16} /></a>
           </div>
 
-          <div className="landing-hero-visual">
-            <svg className="landing-ocean" viewBox="0 0 600 600" aria-hidden="true">
-              <circle cx="300" cy="300" r="270" fill="#dcece5" />
-              <circle cx="460" cy="120" r="47" fill="#f2cc84" />
-              <path d="M5 370C130 240 230 440 365 320S560 270 620 245" fill="none" stroke="#b5d4c8" strokeWidth="54" />
-              <path d="M-10 440C150 300 240 500 390 385S540 350 630 310" fill="none" stroke="#f8faf3" strokeWidth="2" />
-            </svg>
+          <figure className="landing-hero-visual">
             <div className="landing-hero-phone">
               <LandingPreviewImage image="home" alt="WaveShare 衝浪紀錄首頁預覽，使用示範資料" fetchPriority="high" />
             </div>
             <div className="landing-note landing-note-top"><Waves aria-hidden="true" size={22} /><span>離開海之後，<br /><strong>好浪還在這裡。</strong></span></div>
             <div className="landing-note landing-note-bottom"><span className="landing-note-dot" /><span>每一次下水，都是故事</span></div>
-            <span className="landing-visual-caption">APP 預覽 · 示範資料</span>
-          </div>
+            <figcaption className="landing-visual-caption">APP 預覽 · 示範資料</figcaption>
+          </figure>
         </section>
 
         <section className="landing-highlights landing-container" aria-label="紀錄與分享，由你決定">
@@ -145,7 +139,7 @@ export default function Landing() {
         </section>
 
         <section className="landing-start landing-container" aria-labelledby="start-title">
-          <Waves aria-hidden="true" size={34} />
+          <img src={APP_LOGO} alt="" width="980" height="680" />
           <h2 id="start-title">下一次的好浪，從這裡記起。</h2>
           <p>為自己留一本，會想一再翻開的衝浪日記。</p>
           <GoogleSignIn />

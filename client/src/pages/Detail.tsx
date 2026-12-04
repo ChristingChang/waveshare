@@ -50,7 +50,7 @@ export default function Detail() {
   });
   const deleteSession = trpc.surfSessions.delete.useMutation({
     onSuccess: () => {
-      utils.surfSessions.invalidate();
+      utils.surfSessions.invalidate(undefined, { refetchType: "none" });
       toast.success("紀錄已刪除");
       setLocation("/");
     },
@@ -105,14 +105,14 @@ export default function Detail() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-gradient-to-br from-primary to-cyan-600 text-primary-foreground py-6 px-4">
+      <div className="border-y border-primary/35 bg-secondary bg-[url('/paper-grain.svg')] py-6 text-foreground shadow-[0_2px_0_var(--border)]">
         <div className="container max-w-2xl">
           <div className="flex items-center justify-between mb-4">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setLocation("/")}
-              className="text-primary-foreground hover:bg-primary-foreground/10"
+              className="text-primary"
             >
               <ArrowLeft className="w-6 h-6" />
             </Button>
@@ -122,24 +122,25 @@ export default function Detail() {
                 size="icon"
                 aria-label="編輯紀錄"
                 onClick={() => setLocation(`/edit/${sessionId}`)}
-                className="text-primary-foreground hover:bg-primary-foreground/10"
+                className="text-primary"
               >
                 <Edit className="w-5 h-5" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label="刪除紀錄"
                 onClick={() => setShowDeleteDialog(true)}
-                className="text-primary-foreground hover:bg-destructive/20"
+                className="text-primary hover:bg-destructive/15"
               >
                 <Trash2 className="w-5 h-5" />
               </Button>
             </div>}
           </div>
-          <h1 className="text-3xl font-bold mb-2">{session.spotName}</h1>
-          <SessionConditions conditions={session.conditions} className="text-primary-foreground/90" />
+          <h1 className="mb-2 font-display text-3xl font-bold">{session.spotName}</h1>
+          <SessionConditions conditions={session.conditions} />
           {!session.isOwner && <p className="mb-2">由 {session.ownerName || "未命名使用者"} 分享</p>}
-          <div className="flex items-center gap-2 text-primary-foreground/90">
+          <div className="flex items-center gap-2 text-muted-foreground">
             <Calendar className="w-4 h-4" />
             <span>{formatDate(session.date)}</span>
           </div>

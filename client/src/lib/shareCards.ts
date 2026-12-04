@@ -90,12 +90,66 @@ export function makeSpotsCard(sessions: readonly Pick<RecordFields, "spotName">[
 
 export type ShareCard = ReturnType<typeof makeRecordCard> | ReturnType<typeof makeSpotsCard>;
 
-const ink = "#fff6e6";
-const mint = "#a7ead4";
-const muted = "#b9cfca";
+const oceanPalette = {
+  ink: "#fff6e6", accent: "#a7ead4", muted: "#b9cfca",
+  rule: "#fff6e670", panel: "#092330d9", insetRule: "#b9cfca50",
+};
+const linocutPalette = {
+  ink: "#173b5e", accent: "#315779", muted: "#4d5e6e",
+  rule: "#173b5e75", panel: "#eee2ca", insetRule: "#173b5e40",
+};
 const font = 'system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif';
+const displayFont = 'Georgia, "Songti TC", "Noto Serif CJK TC", "PMingLiU", serif';
 const gutter = 96;
 const contentWidth = SHARE_CARD_WIDTH - 2 * gutter;
+
+function drawLinocut(ctx: CanvasRenderingContext2D) {
+  ctx.fillStyle = "#f8f0df";
+  ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT);
+  ctx.fillStyle = "#eee2ca";
+  ctx.fillRect(gutter, 360, contentWidth, 505);
+
+  ctx.strokeStyle = linocutPalette.ink;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(100, 858);
+  ctx.lineTo(96, 363);
+  ctx.lineTo(980, 358);
+  ctx.lineTo(984, 863);
+  ctx.lineTo(100, 858);
+  ctx.stroke();
+
+  ctx.fillStyle = linocutPalette.accent;
+  ctx.beginPath();
+  ctx.arc(795, 493, 54, 0, 2 * Math.PI);
+  ctx.fill();
+
+  ctx.strokeStyle = linocutPalette.ink;
+  ctx.lineCap = "round";
+  for (let cut = 0; cut < 7; cut++) {
+    ctx.lineWidth = 13 - cut;
+    ctx.beginPath();
+    ctx.moveTo(128 + cut * 3, 695 + cut * 22);
+    ctx.bezierCurveTo(250, 690 + cut * 15, 239 + cut * 8, 435 + cut * 15, 454 + cut * 10, 420 + cut * 19);
+    ctx.bezierCurveTo(614 + cut * 4, 406 + cut * 20, 676 + cut * 4, 549 + cut * 12, 581 + cut * 8, 607 + cut * 15);
+    ctx.bezierCurveTo(521 + cut * 5, 641 + cut * 13, 469 + cut * 7, 580 + cut * 21, 504 + cut * 12, 540 + cut * 23);
+    ctx.bezierCurveTo(429 + cut * 10, 653 + cut * 14, 705, 784 + cut * 10, 951 - cut * 3, 666 + cut * 24);
+    ctx.stroke();
+  }
+  ctx.lineCap = "butt";
+
+  let seed = 161;
+  function grain() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  }
+  for (let i = 0; i < 2400; i++) {
+    ctx.fillStyle = i % 3 === 0 ? "#173b5e19" : "#fffaf075";
+    ctx.beginPath();
+    ctx.arc(94 + grain() * 894, 357 + grain() * 510, 0.6 + grain() * 1.9, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+}
 
 function drawOcean(ctx: CanvasRenderingContext2D) {
   const sky = ctx.createLinearGradient(0, 0, 180, 1040);
@@ -172,10 +226,12 @@ function drawCover(ctx: CanvasRenderingContext2D, photo: HTMLImageElement) {
 }
 
 export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, photo?: HTMLImageElement) {
+  const linocut = card.kind === "record" && !photo;
+  const { ink, accent, muted, rule, panel: panelColor, insetRule } = linocut ? linocutPalette : oceanPalette;
   function text(value: string, x: number, y: number, size: number,
-    color = ink, weight = 600, maxWidth = contentWidth) {
+    color = ink, weight = 600, maxWidth = contentWidth, typeface = font) {
     ctx.fillStyle = color;
-    ctx.font = `${weight} ${size}px ${font}`;
+    ctx.font = `${weight} ${size}px ${typeface}`;
     ctx.fillText(value, x, y, maxWidth);
   }
 
@@ -187,25 +243,29 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, ph
     ctx.fill();
   }
 
-  if (photo) drawCover(ctx, photo);
-  else drawOcean(ctx);
+  if (linocut) {
+    drawLinocut(ctx);
+  } else {
+    if (photo) drawCover(ctx, photo);
+    else drawOcean(ctx);
 
-  const scrim = ctx.createLinearGradient(0, 0, 0, SHARE_CARD_HEIGHT);
-  scrim.addColorStop(0, "#061a26d9");
-  scrim.addColorStop(0.20, "#061a264f");
-  scrim.addColorStop(0.34, "#061a2600");
-  scrim.addColorStop(0.51, "#061a2659");
-  scrim.addColorStop(0.60, "#061a26c7");
-  scrim.addColorStop(1, "#061a26fa");
-  ctx.fillStyle = scrim;
-  ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT);
+    const scrim = ctx.createLinearGradient(0, 0, 0, SHARE_CARD_HEIGHT);
+    scrim.addColorStop(0, "#061a26d9");
+    scrim.addColorStop(0.20, "#061a264f");
+    scrim.addColorStop(0.34, "#061a2600");
+    scrim.addColorStop(0.51, "#061a2659");
+    scrim.addColorStop(0.60, "#061a26c7");
+    scrim.addColorStop(1, "#061a26fa");
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, SHARE_CARD_WIDTH, SHARE_CARD_HEIGHT);
+  }
 
   ctx.textBaseline = "alphabetic";
-  text("WaveShare", gutter, 278, 52, ink, 850);
+  text("WaveShare", gutter, 278, 52, ink, 850, contentWidth, linocut ? displayFont : font);
   ctx.textAlign = "right";
   text("浪旅誌", SHARE_CARD_WIDTH - gutter, 275, 32, ink, 700);
   ctx.textAlign = "left";
-  panel(gutter, 303, contentWidth, 2, "#fff6e670");
+  panel(gutter, 303, contentWidth, 2, rule);
 
   if (card.kind === "record") {
     const ocean = card.conditions?.metrics.filter(item => item.label !== "潮汐") ?? [];
@@ -214,17 +274,17 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, ph
     const panelHeight = 89 + 106 * rows + (tide ? 53 : 16);
     const panelY = 1560 - panelHeight;
     const titleY = card.conditions ? panelY - 137 : 1336;
-    text("S U R F   L O G   /   衝浪紀錄", gutter, titleY - 151, 33, mint, 800);
-    text(card.spotName, gutter, titleY, 128, ink, 900);
+    text("S U R F   L O G   /   衝浪紀錄", gutter, titleY - 151, 33, accent, 800);
+    text(card.spotName, gutter, titleY, 128, ink, 900, contentWidth, linocut ? displayFont : font);
     text(card.date, gutter, titleY + 76, 48, ink, 680);
 
     if (card.conditions) {
-      panel(gutter, panelY, contentWidth, panelHeight, "#092330d9", 28);
-      text("當日浪況", gutter + 30, panelY + 52, 30, mint, 800);
+      panel(gutter, panelY, contentWidth, panelHeight, panelColor, linocut ? 8 : 28);
+      text("當日浪況", gutter + 30, panelY + 52, 30, accent, 800);
       ctx.textAlign = "right";
       text(card.conditions.time, SHARE_CARD_WIDTH - gutter - 30, panelY + 52, 30, muted, 650);
       ctx.textAlign = "left";
-      panel(gutter + 30, panelY + 74, contentWidth - 60, 2, "#b9cfca50");
+      panel(gutter + 30, panelY + 74, contentWidth - 60, 2, insetRule);
       ocean.forEach(({ label, value }, index) => {
         const x = gutter + 30 + (index % 3) * 274;
         const y = panelY + 116 + Math.floor(index / 3) * 106;
@@ -237,25 +297,25 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, ph
       }
     }
 
-    panel(gutter, 1612, contentWidth, 2, "#fff6e670");
-    text(card.rating > 0 ? `★  ${card.rating} / 5` : "浪況未評分", gutter, 1682, 35, mint, 800);
+    panel(gutter, 1612, contentWidth, 2, rule);
+    text(card.rating > 0 ? `★  ${card.rating} / 5` : "浪況未評分", gutter, 1682, 35, accent, 800);
     ctx.textAlign = "right";
     text(card.board, SHARE_CARD_WIDTH - gutter, 1682, 34, ink, 700, 524);
     ctx.textAlign = "left";
   } else {
-    text("S P O T   T R A C K E R", gutter, 835, 33, mint, 800);
+    text("S P O T   T R A C K E R", gutter, 835, 33, accent, 800);
     text("我的浪點", gutter, 951, 104, ink, 900);
     const count = String(card.visited);
     text(count, gutter, 1196, 243, ink, 900);
-    text(`/ ${card.total}`, gutter + ctx.measureText(count).width + 28, 1186, 101, mint, 770);
+    text(`/ ${card.total}`, gutter + ctx.measureText(count).width + 28, 1186, 101, accent, 770);
     text("已造訪的浪點", gutter + 8, 1254, 34, muted);
 
-    panel(gutter, 1312, contentWidth, 392, "#092330d9", 28);
+    panel(gutter, 1312, contentWidth, 392, panelColor, 28);
     card.regions.forEach(({ region, visited, total }, index) => {
       const y = 1379 + index * 69;
       text(region, gutter + 30, y, 31);
       panel(gutter + 164, y - 22, 516, 14, "#b9cfca45");
-      panel(gutter + 164, y - 22, (516 * visited) / total, 14, mint);
+      panel(gutter + 164, y - 22, (516 * visited) / total, 14, accent);
       ctx.textAlign = "right";
       text(`${visited} / ${total}`, SHARE_CARD_WIDTH - gutter - 30, y, 32, ink, 720);
       ctx.textAlign = "left";
