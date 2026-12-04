@@ -3,10 +3,11 @@ import { useState } from "react";
 type LandingPreviewImageProps = {
   image: "home" | "calendar" | "stats";
   alt: string;
+  fetchPriority?: "high";
 };
 
 /** Keep the public app previews usable if an image request or decode fails. */
-export default function LandingPreviewImage({ image, alt }: LandingPreviewImageProps) {
+export default function LandingPreviewImage({ image, alt, fetchPriority }: LandingPreviewImageProps) {
   const [source, setSource] = useState<"webp" | "png" | "failed">("webp");
   const [retry, setRetry] = useState(0);
 
@@ -32,6 +33,7 @@ export default function LandingPreviewImage({ image, alt }: LandingPreviewImageP
       height="844"
       loading="eager"
       decoding="async"
+      fetchPriority={fetchPriority}
       onError={() => setSource(source === "webp" ? "png" : "failed")}
     />
   );

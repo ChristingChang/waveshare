@@ -46,8 +46,10 @@ describe("regular page authentication", () => {
     await waitFor(() => expect(logout).toHaveBeenCalledOnce());
     rerender(<App />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("每一道浪，都值得留下。");
-    const emblem = screen.getByRole("img", { name: "版畫風格的浪花、書本與衝浪者" });
-    expect(emblem.getAttribute("src")).toBe("/linocut-logo.png");
+    const emblem = screen.getByRole("link", { name: "WaveShare 浪旅誌首頁" }).querySelector("img");
+    expect(emblem?.getAttribute("src")).toBe("/linocut-logo.png");
+    const preview = screen.getByRole("img", { name: "WaveShare 衝浪紀錄首頁預覽，使用示範資料" });
+    expect(preview.getAttribute("src")).toBe("/landing/app-home.webp");
     expect(screen.getByRole("figure", { name: "浪況自動帶入示意" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "你決定誰看得到" })).toBeTruthy();
     expect(screen.getByText(/影片、照片預設只有自己登入後看得到/)).toBeTruthy();

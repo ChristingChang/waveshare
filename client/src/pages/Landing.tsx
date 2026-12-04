@@ -79,9 +79,13 @@ export default function Landing() {
             <a href="#features" className="landing-explore">先看看 WaveShare <ArrowDown aria-hidden="true" size={16} /></a>
           </div>
 
-          <figure className="landing-print">
-            <img src={APP_LOGO} alt="版畫風格的浪花、書本與衝浪者" width="980" height="680" fetchPriority="high" />
-            <figcaption>WAVESHARE <span aria-hidden="true">/</span> 浪旅誌</figcaption>
+          <figure className="landing-hero-visual">
+            <div className="landing-hero-phone">
+              <LandingPreviewImage image="home" alt="WaveShare 衝浪紀錄首頁預覽，使用示範資料" fetchPriority="high" />
+            </div>
+            <div className="landing-note landing-note-top"><Waves aria-hidden="true" size={22} /><span>離開海之後，<br /><strong>好浪還在這裡。</strong></span></div>
+            <div className="landing-note landing-note-bottom"><span className="landing-note-dot" /><span>每一次下水，都是故事</span></div>
+            <figcaption className="landing-visual-caption">APP 預覽 · 示範資料</figcaption>
           </figure>
         </section>
 
