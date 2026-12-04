@@ -47,7 +47,7 @@ it("refreshes the session list after deleting without refetching the deleted rec
   );
   await trpc.createUtils({ client, queryClient }).surfSessions.getRecent.prefetch();
 
-  await screen.findByText("分享設定");
+  await screen.findByRole("button", { name: "儲存分享設定" });
   fireEvent.click(screen.getByRole("button", { name: "刪除紀錄" }));
   const dialog = screen.getByRole("alertdialog", { name: "確認刪除" });
   fireEvent.click(within(dialog).getByRole("button", { name: "刪除" }));
