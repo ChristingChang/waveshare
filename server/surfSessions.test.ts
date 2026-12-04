@@ -19,6 +19,7 @@ function createAuthContext(): { ctx: TrpcContext } {
     email: "test@example.com",
     name: "Test User",
     loginMethod: "google",
+    signupSource: null,
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),

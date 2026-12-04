@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { SignJWT } from "jose";
 import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME } from "../shared/const.js";
+import { SIGNUP_SOURCE_COOKIE } from "../shared/signupSource.js";
 import { registerOAuthRoutes, GOOGLE_STATE_COOKIE } from "./_core/oauth.js";
 import { sdk } from "./_core/sdk.js";
 import { ENV } from "./_core/env.js";
@@ -78,6 +79,38 @@ async function inviteCallback(cookieOverride?: (cookie: string) => string) {
 }
 
 describe("Google OAuth", () => {
+  it("reads and clears the landing cookie after the Google round trip", async () => {
+    googleFetch.mockResolvedValueOnce(Response.json({ access_token: "token" }))
+      .mockResolvedValueOnce(Response.json(profile));
+    const sourceCookie = `${SIGNUP_SOURCE_COOKIE}=threads`;
+    const start = await httpFetch(`${origin}/api/auth/google`, {
+      headers: { Cookie: sourceCookie }, redirect: "manual",
+    });
+    expect(start.status).toBe(302);
+    const googleUrl = new URL(start.headers.get("location")!);
+    expect(googleUrl.href).not.toContain("threads");
+    const state = googleUrl.searchParams.get("state");
+    const stateCookie = start.headers.get("set-cookie")!.split(";")[0];
+    const response = await httpFetch(`${origin}/api/auth/google/callback?code=test-code&state=${state}&src=ig`, {
+      headers: { Cookie: `${sourceCookie}; ${stateCookie}` }, redirect: "manual",
+    });
+    expect(response.status).toBe(302);
+    expect(upsertUser).toHaveBeenCalledWith(expect.objectContaining({ signupSource: "threads" }));
+    expect(response.headers.getSetCookie()).toContainEqual(expect.stringMatching(/^signup_source=; Path=\/; Expires=/));
+  });
+
+  it("does not pass an invalid landing cookie to the user upsert", async () => {
+    googleFetch.mockResolvedValueOnce(Response.json({ access_token: "token" }))
+      .mockResolvedValueOnce(Response.json(profile));
+    const response = await httpFetch(`${origin}/api/auth/google/callback?code=test-code&state=matching-state`, {
+      headers: { Cookie: `${GOOGLE_STATE_COOKIE}=matching-state; ${SIGNUP_SOURCE_COOKIE}=ig%20bio` },
+      redirect: "manual",
+    });
+    expect(response.status).toBe(302);
+    expect(upsertUser).toHaveBeenCalledOnce();
+    expect(vi.mocked(upsertUser).mock.calls[0][0]).not.toHaveProperty("signupSource");
+  });
+
   it("redeems an invite for the resolved Google account and lands on Friends", async () => {
     googleFetch.mockResolvedValueOnce(Response.json({ access_token: "token" }))
       .mockResolvedValueOnce(Response.json(profile));
