@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { getQueryKey } from "@trpc/react-query";
 import { afterEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { observable } from "@trpc/server/observable";
@@ -28,6 +29,7 @@ it("refreshes the session list after deleting without refetching the deleted rec
     observer.complete();
   })] });
   const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  queryClient.setQueryData(getQueryKey(trpc.surfSessions.getRecent, undefined, "query"), [record]);
   const { hook } = memoryLocation({ path: "/detail/7" });
   function Recent() {
     const recent = trpc.surfSessions.getRecent.useQuery();
@@ -45,8 +47,6 @@ it("refreshes the session list after deleting without refetching the deleted rec
       </QueryClientProvider>
     </trpc.Provider>
   );
-  await trpc.createUtils({ client, queryClient }).surfSessions.getRecent.prefetch();
-
   await screen.findByRole("button", { name: "儲存分享設定" });
   fireEvent.click(screen.getByRole("button", { name: "刪除紀錄" }));
   const dialog = screen.getByRole("alertdialog", { name: "確認刪除" });
