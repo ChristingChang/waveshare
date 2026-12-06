@@ -50,7 +50,7 @@ export default function Detail() {
   });
   const deleteSession = trpc.surfSessions.delete.useMutation({
     onSuccess: () => {
-      utils.surfSessions.invalidate();
+      utils.surfSessions.invalidate(undefined, { refetchType: "none" });
       toast.success("紀錄已刪除");
       setLocation("/");
     },
@@ -129,6 +129,7 @@ export default function Detail() {
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label="刪除紀錄"
                 onClick={() => setShowDeleteDialog(true)}
                 className="text-primary-foreground hover:bg-destructive/20"
               >

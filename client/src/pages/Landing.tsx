@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUpRight, CalendarDays, ChartNoAxesCombined, Check, Image, LockKeyhole, NotebookPen, Timer, Users, Waves, Wind } from "lucide-react";
-import { getLoginUrl } from "@/const";
+import { APP_LOGO, getLoginUrl } from "@/const";
 import LandingPreviewImage from "@/components/LandingPreviewImage";
 import "./landing.css";
 
@@ -51,7 +51,7 @@ export default function Landing() {
       <a className="landing-skip" href="#main">跳至主要內容</a>
       <header className="landing-header landing-container">
         <a href="/" className="landing-brand" aria-label="WaveShare 浪旅誌首頁">
-          <span className="landing-brand-icon"><Waves aria-hidden="true" size={25} /></span>
+          <img className="landing-brand-icon" src={APP_LOGO} alt="" width="40" height="40" />
           <span>WaveShare <span className="landing-brand-zh">浪旅誌</span></span>
         </a>
         <a className="landing-header-link" href={getLoginUrl()}>登入 <ArrowUpRight aria-hidden="true" size={16} /></a>
@@ -87,6 +87,7 @@ export default function Landing() {
               <path d="M-10 440C150 300 240 500 390 385S540 350 630 310" fill="none" stroke="#f8faf3" strokeWidth="2" />
             </svg>
             <div className="landing-hero-phone">
+              <img className="landing-phone-status" src="/landing/phone-status.svg" alt="" width="300" height="40" />
               <LandingPreviewImage image="home" alt="WaveShare 衝浪紀錄首頁預覽，使用示範資料" fetchPriority="high" />
             </div>
             <div className="landing-note landing-note-top"><Waves aria-hidden="true" size={22} /><span>離開海之後，<br /><strong>好浪還在這裡。</strong></span></div>
