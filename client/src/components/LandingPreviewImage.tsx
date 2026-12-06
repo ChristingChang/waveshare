@@ -23,7 +23,8 @@ export default function LandingPreviewImage({ image, alt, fetchPriority }: Landi
     );
   }
 
-  const src = `/landing/app-${image}.${source}${retry ? `?retry=${retry}` : ""}`;
+  const file = image === "home" ? "app-home-w1" : `app-${image}`;
+  const src = `/landing/${file}.${source}${retry ? `?retry=${retry}` : ""}`;
   return (
     <img
       key={src}
