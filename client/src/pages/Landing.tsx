@@ -87,6 +87,7 @@ export default function Landing() {
               <path d="M-10 440C150 300 240 500 390 385S540 350 630 310" fill="none" stroke="#f8faf3" strokeWidth="2" />
             </svg>
             <div className="landing-hero-phone">
+              <img className="landing-phone-status" src="/landing/phone-status.svg" alt="" width="300" height="40" />
               <LandingPreviewImage image="home" alt="WaveShare 衝浪紀錄首頁預覽，使用示範資料" fetchPriority="high" />
             </div>
             <div className="landing-note landing-note-top"><Waves aria-hidden="true" size={22} /><span>離開海之後，<br /><strong>好浪還在這裡。</strong></span></div>

@@ -50,6 +50,8 @@ describe("regular page authentication", () => {
     expect(emblem?.getAttribute("src")).toBe("/logo.png");
     const preview = screen.getByRole("img", { name: "WaveShare 衝浪紀錄首頁預覽，使用示範資料" });
     expect(preview.getAttribute("src")).toBe("/landing/app-home.webp");
+    expect(preview.previousElementSibling?.getAttribute("src")).toBe("/landing/phone-status.svg");
+    expect(preview.previousElementSibling?.getAttribute("alt")).toBe("");
     expect(screen.getByRole("figure", { name: "浪況自動帶入示意" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "你決定誰看得到" })).toBeTruthy();
     expect(screen.getByText(/影片、照片預設只有自己登入後看得到/)).toBeTruthy();
