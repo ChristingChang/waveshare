@@ -28,12 +28,12 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-gradient-to-b from-cyan-50 to-background">
       {/* Header */}
-      <div className="border-b border-primary/40 bg-secondary py-8 text-foreground">
+      <div className="bg-primary text-primary-foreground py-8 px-4">
         <div className="container max-w-2xl">
-          <h1 className="mb-2 font-display text-3xl font-bold">WaveShare 浪旅誌</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-bold mb-2">WaveShare 浪旅誌</h1>
+          <p className="text-primary-foreground/90">
             歡迎回來, {user?.name || "衝浪者"}！
           </p>
         </div>

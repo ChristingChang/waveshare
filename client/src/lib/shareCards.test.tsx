@@ -108,20 +108,6 @@ describe("share cards", () => {
       .toMatchObject({ visited: 37, total: 37 });
   });
 
-  it("draws the no-photo record on cream paper with navy ink", () => {
-    const context = mockContext();
-    const canvas = context as unknown as CanvasRenderingContext2D;
-    const backgrounds: string[] = [];
-    const labels = new Map<string, string>();
-    context.fillRect.mockImplementation(() => backgrounds.push(String(canvas.fillStyle)));
-    context.fillText.mockImplementation((text: string) => labels.set(text, String(canvas.fillStyle)));
-
-    drawShareCard(canvas, makeRecordCard(record));
-
-    expect(backgrounds[0]).toBe("#f8f0df");
-    expect(labels.get(record.spotName)).toBe("#173b5e");
-  });
-
   it.each([
     { card: makeRecordCard(record), filename: "waveshare-surf-record.png", heading: record.spotName },
     { card: makeSpotsCard([record]), filename: "waveshare-my-spots.png", heading: "我的浪點" },

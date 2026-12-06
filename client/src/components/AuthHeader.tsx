@@ -12,8 +12,8 @@ export function AuthHeader() {
   return (
     <header className="border-b border-border bg-card px-4 py-2">
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-4">
-        <a href="/" className="flex items-center gap-2 font-display text-lg font-bold text-primary">
-          <img src={APP_LOGO} alt="" width="980" height="680" className="h-auto w-10" />
+        <a href="/" className="flex items-center gap-2 font-semibold text-primary">
+          <img src={APP_LOGO} alt="" width="32" height="32" className="rounded-md" />
           {APP_TITLE}
         </a>
         <Button
