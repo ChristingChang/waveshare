@@ -49,7 +49,7 @@ describe("regular page authentication", () => {
     const emblem = screen.getByRole("link", { name: "WaveShare 浪旅誌首頁" }).querySelector("img");
     expect(emblem?.getAttribute("src")).toBe("/logo.png");
     const preview = screen.getByRole("img", { name: "WaveShare 衝浪紀錄首頁預覽，使用示範資料" });
-    expect(preview.getAttribute("src")).toBe("/landing/app-home.webp");
+    expect(preview.getAttribute("src")).toBe("/landing/app-home-w1.webp");
     expect(preview.previousElementSibling?.getAttribute("src")).toBe("/landing/phone-status.svg");
     expect(preview.previousElementSibling?.getAttribute("alt")).toBe("");
     expect(screen.getByRole("figure", { name: "浪況自動帶入示意" })).toBeTruthy();
