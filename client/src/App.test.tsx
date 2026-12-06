@@ -31,10 +31,10 @@ describe("regular page authentication", () => {
     expect(screen.getByRole("button", { name: "登出" })).toBeTruthy();
   });
 
-  it("shows the linocut emblem in the signed-in header", () => {
+  it("shows the WaveShare logo in the signed-in header", () => {
     render(<App />);
     const brand = screen.getByRole("link", { name: "WaveShare 浪旅誌" });
-    expect(brand.querySelector("img")?.getAttribute("src")).toBe("/linocut-logo.png");
+    expect(brand.querySelector("img")?.getAttribute("src")).toBe("/logo.png");
   });
 
   it("lands on a signed-out screen without automatically starting OAuth again", async () => {
@@ -47,7 +47,7 @@ describe("regular page authentication", () => {
     rerender(<App />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("每一道浪，都值得留下。");
     const emblem = screen.getByRole("link", { name: "WaveShare 浪旅誌首頁" }).querySelector("img");
-    expect(emblem?.getAttribute("src")).toBe("/linocut-logo.png");
+    expect(emblem?.getAttribute("src")).toBe("/logo.png");
     const preview = screen.getByRole("img", { name: "WaveShare 衝浪紀錄首頁預覽，使用示範資料" });
     expect(preview.getAttribute("src")).toBe("/landing/app-home.webp");
     expect(screen.getByRole("figure", { name: "浪況自動帶入示意" })).toBeTruthy();
