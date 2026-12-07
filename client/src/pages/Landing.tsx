@@ -1,11 +1,14 @@
 import { ArrowDown, ArrowUpRight, CalendarDays, ChartNoAxesCombined, Check, Image, LockKeyhole, NotebookPen, Timer, Users, Waves, Wind } from "lucide-react";
+import { useState } from "react";
+import { useSearch } from "wouter";
 import { APP_LOGO, getLoginUrl } from "@/const";
 import LandingPreviewImage from "@/components/LandingPreviewImage";
+import { detectInAppBrowser } from "@/lib/inAppBrowser";
 import "./landing.css";
 
-function GoogleSignIn() {
+function GoogleSignIn({ href }: { href: string }) {
   return (
-    <a className="landing-signin" href={getLoginUrl()}>
+    <a className="landing-signin" href={href}>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
         <path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z" />
         <path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.59A10 10 0 0 0 12 22Z" />
@@ -15,6 +18,43 @@ function GoogleSignIn() {
       使用 Google 登入
       <ArrowUpRight aria-hidden="true" size={18} />
     </a>
+  );
+}
+
+function OpenInBrowser({ platform }: { platform: "ios" | "android" | "unknown" }) {
+  const [copyStatus, setCopyStatus] = useState<"ready" | "copied" | "manual">("ready");
+  const { host, origin, pathname, search } = window.location;
+  const link = `${origin}${pathname}${search}`;
+  const target = `${host}${pathname}${search}`;
+  const browserLink = platform === "ios" ? `x-safari-https://${target}`
+    : platform === "android" ? `intent://${target}#Intent;scheme=https;package=com.android.chrome;end`
+    : null;
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("manual");
+    }
+  };
+
+  return (
+    <section id="open-in-browser" className="landing-browser-panel" aria-labelledby="open-in-browser-title">
+      <h2 id="open-in-browser-title">在瀏覽器開啟 WaveShare</h2>
+      <p>Google 登入需要在外部瀏覽器使用。也可以點「{platform === "android" ? "⋮" : "⋯"}」→「在外部瀏覽器開啟」，或複製連結到瀏覽器，再使用 Google 登入。</p>
+      <div className="landing-browser-actions">
+        {browserLink && <a className="landing-signin" href={browserLink}>{platform === "ios" ? "用 Safari 開啟" : "用 Chrome 開啟"}</a>}
+        <button type="button" className="landing-signin" onClick={copyLink}>複製連結</button>
+      </div>
+      {copyStatus === "copied" && <p role="status">已複製連結。</p>}
+      {copyStatus === "manual" && (
+        <>
+          <p role="status">請手動複製下方連結。</p>
+          <input aria-label="WaveShare 連結" value={link} readOnly onFocus={event => event.currentTarget.select()} />
+        </>
+      )}
+    </section>
   );
 }
 
@@ -46,6 +86,11 @@ const previews = [
 ];
 
 export default function Landing() {
+  const search = useSearch();
+  const googleSignInFailed = new URLSearchParams(search).get("authError") === "google";
+  const inAppBrowser = detectInAppBrowser(navigator.userAgent);
+  const loginUrl = inAppBrowser ? "#open-in-browser" : getLoginUrl();
+
   return (
     <div className="landing">
       <a className="landing-skip" href="#main">跳至主要內容</a>
@@ -54,7 +99,7 @@ export default function Landing() {
           <img className="landing-brand-icon" src={APP_LOGO} alt="" width="40" height="40" />
           <span>WaveShare <span className="landing-brand-zh">浪旅誌</span></span>
         </a>
-        <a className="landing-header-link" href={getLoginUrl()}>登入 <ArrowUpRight aria-hidden="true" size={16} /></a>
+        <a className="landing-header-link" href={loginUrl}>登入 <ArrowUpRight aria-hidden="true" size={16} /></a>
       </header>
 
       <main id="main">
@@ -63,8 +108,11 @@ export default function Landing() {
             <p className="landing-eyebrow"><span /> 給每一個喜歡海的你</p>
             <h1 id="landing-title">每一道浪，<br />都值得<span className="landing-title-accent">留下。</span></h1>
             <p className="landing-intro">下水回來，打開記一下。<br />浪況幫你填好，心得留給自己寫。<br />把下水的日子，收藏成自己的浪旅誌。</p>
-            <GoogleSignIn />
-            <p className="landing-signin-note">用 Google 帳號就能開始，不用另外設定密碼。</p>
+            {googleSignInFailed && <p className="landing-auth-error" role="alert">這次沒能完成 Google 登入。請在同一個瀏覽器重新開始登入。</p>}
+            <GoogleSignIn href={loginUrl} />
+            {inAppBrowser ? <OpenInBrowser platform={inAppBrowser.platform} /> : (
+              <p className="landing-signin-note">用 Google 帳號就能開始，不用另外設定密碼。</p>
+            )}
             <figure className="landing-conditions" aria-label="浪況自動帶入示意">
               <figcaption>浪高、風、潮汐，記錄時自動幫你填好</figcaption>
               <div className="landing-conditions-top"><span>烏石港 · 2026/11/22</span><span><Check aria-hidden="true" size={12} /> 自動帶入</span></div>
@@ -149,7 +197,7 @@ export default function Landing() {
           <Waves aria-hidden="true" size={34} />
           <h2 id="start-title">下一次的好浪，從這裡記起。</h2>
           <p>為自己留一本，會想一再翻開的衝浪日記。</p>
-          <GoogleSignIn />
+          <GoogleSignIn href={loginUrl} />
         </section>
       </main>
 

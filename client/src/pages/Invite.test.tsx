@@ -44,7 +44,7 @@ describe("Invite", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it.each(["Instagram 360", "[FBAN/FBIOS;FBAV/508.0;]", "Messenger"])(
+  it.each(["Instagram 360", "Barcelona 360", "[FBAN/FBIOS;FBAV/508.0;]", "Messenger"])(
     "does not start Google login in %s and offers a copyable browser link",
     async userAgent => {
       const writeText = vi.fn().mockResolvedValue(undefined);
