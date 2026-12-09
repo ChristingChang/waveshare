@@ -91,7 +91,7 @@ describe("landing Google sign-in", () => {
   });
 
   it.each(["Instagram 360", "Barcelona 360", "FBAN/FBIOS", "FBAV/508.0", "Messenger", "Line/15.0"])(
-    "routes all login links to the Safari handoff for iOS %s",
+    "routes all login links to external-browser instructions for iOS %s",
     userAgent => {
       vi.stubGlobal("navigator", { userAgent: `Mozilla/5.0 (iPhone) ${userAgent}` });
       render(<App />);
@@ -101,8 +101,9 @@ describe("landing Google sign-in", () => {
         expect(login.getAttribute("href")).toBe("#open-in-browser");
       }
       expect(screen.getByRole("region", { name: browserPanel }).id).toBe("open-in-browser");
-      expect(screen.getByRole("link", { name: "用 Safari 開啟" }).getAttribute("href"))
-        .toBe(`x-safari-https://${window.location.host}/?src=ig`);
+      expect(screen.queryByRole("link", { name: "用 Safari 開啟" })).toBeNull();
+      expect(screen.getByRole("button", { name: "複製連結" })).toBeTruthy();
+      expect(screen.getByText(/請用 Chrome 或 Safari 開啟/)).toBeTruthy();
       expect(screen.getByText(/⋯.*在外部瀏覽器開啟/)).toBeTruthy();
     },
   );

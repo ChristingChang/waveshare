@@ -26,8 +26,7 @@ function OpenInBrowser({ platform }: { platform: "ios" | "android" | "unknown" }
   const { host, origin, pathname, search } = window.location;
   const link = `${origin}${pathname}${search}`;
   const target = `${host}${pathname}${search}`;
-  const browserLink = platform === "ios" ? `x-safari-https://${target}`
-    : platform === "android" ? `intent://${target}#Intent;scheme=https;package=com.android.chrome;end`
+  const browserLink = platform === "android" ? `intent://${target}#Intent;scheme=https;package=com.android.chrome;end`
     : null;
 
   const copyLink = async () => {
@@ -42,9 +41,9 @@ function OpenInBrowser({ platform }: { platform: "ios" | "android" | "unknown" }
   return (
     <section id="open-in-browser" className="landing-browser-panel" aria-labelledby="open-in-browser-title">
       <h2 id="open-in-browser-title">在瀏覽器開啟 WaveShare</h2>
-      <p>Google 登入需要在外部瀏覽器使用。也可以點「{platform === "android" ? "⋮" : "⋯"}」→「在外部瀏覽器開啟」，或複製連結到瀏覽器，再使用 Google 登入。</p>
+      <p>請用 Chrome 或 Safari 開啟後，再使用 Google 登入。點「{platform === "android" ? "⋮" : "⋯"}」→「在外部瀏覽器開啟」，或複製連結後貼到瀏覽器。</p>
       <div className="landing-browser-actions">
-        {browserLink && <a className="landing-signin" href={browserLink}>{platform === "ios" ? "用 Safari 開啟" : "用 Chrome 開啟"}</a>}
+        {browserLink && <a className="landing-signin" href={browserLink}>用 Chrome 開啟</a>}
         <button type="button" className="landing-signin" onClick={copyLink}>複製連結</button>
       </div>
       {copyStatus === "copied" && <p role="status">已複製連結。</p>}
