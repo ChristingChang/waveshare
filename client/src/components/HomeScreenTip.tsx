@@ -8,20 +8,25 @@ function getShortcutSteps(userAgent: string) {
   const isAndroid = /Android/i.test(userAgent);
   if (!isIOS && !isAndroid) return null;
 
-  if (detectInAppBrowser(userAgent)) {
-    return isIOS
-      ? "請先用 Safari 或 Chrome 開啟 WaveShare，再從分享選單選「加入主畫面」。"
-      : "請先用 Chrome 開啟 WaveShare，再從右上角的 ⋮ 選單選「加到主畫面」。";
+  if (!detectInAppBrowser(userAgent)) {
+    if (isIOS) {
+      const isSafari = /\(KHTML, like Gecko\) Version\/[\d.]+ (?:Mobile\/\w+ )?Safari\/[\d.]+$/i.test(userAgent);
+      const isChrome = /\(KHTML, like Gecko\) CriOS\/[\d.]+ (?:Mobile\/\w+ )?Safari\/[\d.]+$/i.test(userAgent);
+
+      if (isSafari || isChrome) {
+        const share = isChrome
+          ? "在 Chrome 點網址列旁的分享圖示"
+          : "在 Safari 點底部的分享圖示（或先點「⋯」再點「分享」）";
+        return `${share}，往下滑（必要時點「檢視較多」），選「加入主畫面」，再點「加入」。`;
+      }
+    } else if (/\(KHTML, like Gecko\) Chrome\/[\d.]+ (?:Mobile )?Safari\/[\d.]+$/i.test(userAgent)) {
+      return "在 Chrome 點右上角的 ⋮ 選單，選「加到主畫面」（或「安裝應用程式」），再點「新增」。";
+    }
   }
 
-  if (isIOS) {
-    const share = /CriOS\//i.test(userAgent)
-      ? "在 Chrome 點網址列旁的分享圖示"
-      : "在 Safari 點底部的分享圖示（或先點「⋯」再點「分享」）";
-    return `${share}，往下滑（必要時點「檢視較多」），選「加入主畫面」，再點「加入」。`;
-  }
-
-  return "在 Chrome 點右上角的 ⋮ 選單，選「加到主畫面」（或「安裝應用程式」），再點「新增」。";
+  return isIOS
+    ? "請先用 Safari 或 Chrome 開啟 WaveShare，再從分享選單選「加入主畫面」。"
+    : "請先用 Chrome 開啟 WaveShare，再從右上角的 ⋮ 選單選「加到主畫面」。";
 }
 
 export function HomeScreenTip({ userId }: { userId: number }) {
