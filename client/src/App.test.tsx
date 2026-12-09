@@ -46,7 +46,7 @@ describe("home screen shortcut tip", () => {
 
   it.each([
     [ios, /在 Safari 點底部的分享圖示.*檢視較多.*加入主畫面/],
-    [`${ios} CriOS/143.0.0.0`, /在 Chrome 點網址列的分享圖示.*加入主畫面/],
+    [`${ios} CriOS/143.0.0.0`, /在 Chrome 點網址列旁的分享圖示.*加入主畫面/],
     [android, /右上角的 ⋮ 選單.*加到主畫面.*新增/],
     [`${ios} Instagram 360`, /請先用 Safari 或 Chrome 開啟 WaveShare/],
     [`${android} Line\/15.0`, /請先用 Chrome 開啟 WaveShare/],

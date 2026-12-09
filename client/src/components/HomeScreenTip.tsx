@@ -16,7 +16,7 @@ function getShortcutSteps(userAgent: string) {
 
   if (isIOS) {
     const share = /CriOS\//i.test(userAgent)
-      ? "在 Chrome 點網址列的分享圖示"
+      ? "在 Chrome 點網址列旁的分享圖示"
       : "在 Safari 點底部的分享圖示（或先點「⋯」再點「分享」）";
     return `${share}，往下滑（必要時點「檢視較多」），選「加入主畫面」，再點「加入」。`;
   }
