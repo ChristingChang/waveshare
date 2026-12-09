@@ -87,6 +87,18 @@ describe("home screen shortcut tip", () => {
     nextVisit.rerender(<App />);
     expect(screen.getByRole("complementary", { name: tipName })).toBeTruthy();
   });
+
+  it("waits until the user reaches the home route", () => {
+    vi.stubGlobal("navigator", { userAgent: ios });
+    window.history.replaceState({}, "", "/detail/1");
+    render(<App />);
+    expect(screen.queryByRole("complementary", { name: tipName })).toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: "首頁" }));
+    expect(screen.getByRole("complementary", { name: tipName })).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "浪友" }));
+    expect(screen.queryByRole("complementary", { name: tipName })).toBeNull();
+  });
 });
 
 describe("regular page authentication", () => {

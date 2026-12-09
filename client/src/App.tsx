@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch, useRoute } from "wouter";
+import { Route, Switch, useLocation, useRoute } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BottomNav } from "./components/BottomNav";
@@ -21,6 +21,7 @@ import { useAuth } from "./_core/hooks/useAuth";
 
 function Router() {
   const { isAuthenticated, loading, user } = useAuth();
+  const [location] = useLocation();
   const [, invite] = useRoute("/invite/:code");
 
   if (loading) {
@@ -40,7 +41,7 @@ function Router() {
   return (
     <>
       <AuthHeader />
-      {user && <HomeScreenTip key={user.id} userId={user.id} />}
+      {location === "/" && user && <HomeScreenTip key={user.id} userId={user.id} />}
       <div className="pb-16">
         <Switch>
           <Route path="/" component={Home} />
