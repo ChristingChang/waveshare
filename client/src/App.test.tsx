@@ -27,6 +27,68 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("home screen shortcut tip", () => {
+  const tipName = "把 WaveShare 加到手機桌面";
+  const ios = "Mozilla/5.0 (iPhone) Mobile/15E148 Safari/604.1";
+  const android = "Mozilla/5.0 (Linux; Android 15) Chrome/143.0 Mobile Safari/537.36";
+  const signedIn = (id: number) =>
+    vi.mocked(useAuth).mockReturnValue({
+      user: { id },
+      isAuthenticated: true,
+      loading: false,
+      logout,
+    } as never);
+
+  beforeEach(() => {
+    localStorage.clear();
+    signedIn(1);
+  });
+
+  it.each([
+    [ios, /在 Safari 點底部的分享圖示.*檢視較多.*加入主畫面/],
+    [`${ios} CriOS/143.0.0.0`, /在 Chrome 點網址列的分享圖示.*加入主畫面/],
+    [android, /右上角的 ⋮ 選單.*加到主畫面.*新增/],
+    [`${ios} Instagram 360`, /請先用 Safari 或 Chrome 開啟 WaveShare/],
+    [`${android} Line\/15.0`, /請先用 Chrome 開啟 WaveShare/],
+  ])("shows matching instructions for %s", (userAgent, steps) => {
+    vi.stubGlobal("navigator", { userAgent });
+    render(<App />);
+    expect(screen.getByRole("complementary", { name: tipName }).textContent).toMatch(steps);
+  });
+
+  it.each(["desktop", "signed out", "standalone media query", "iOS standalone"])(
+    "hides the tip on %s",
+    scenario => {
+      vi.stubGlobal("navigator", {
+        userAgent: scenario === "desktop" ? "Mozilla/5.0 (X11; Linux x86_64)" : ios,
+        standalone: scenario === "iOS standalone",
+      });
+      if (scenario === "signed out") {
+        vi.mocked(useAuth).mockReturnValue({ isAuthenticated: false, loading: false, logout } as never);
+      }
+      if (scenario === "standalone media query") {
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(display-mode: standalone)" }));
+      }
+      render(<App />);
+      expect(screen.queryByRole("complementary", { name: tipName })).toBeNull();
+    },
+  );
+
+  it("remembers dismissal on return without hiding the tip for a different account", () => {
+    vi.stubGlobal("navigator", { userAgent: ios });
+    const firstVisit = render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "知道了" }));
+    expect(screen.queryByRole("complementary", { name: tipName })).toBeNull();
+    firstVisit.unmount();
+
+    const nextVisit = render(<App />);
+    expect(screen.queryByRole("complementary", { name: tipName })).toBeNull();
+    signedIn(2);
+    nextVisit.rerender(<App />);
+    expect(screen.getByRole("complementary", { name: tipName })).toBeTruthy();
+  });
+});
+
 describe("regular page authentication", () => {
   it.each(["/", "/friends", "/calendar", "/map", "/stats", "/upload", "/detail/1", "/edit/1", "/404", "/unknown"])("shows logout on %s", path => {
     window.history.replaceState({}, "", path);
