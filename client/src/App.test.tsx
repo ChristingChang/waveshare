@@ -22,7 +22,10 @@ beforeEach(() => {
   window.history.replaceState({}, "", "/");
   vi.mocked(useAuth).mockReturnValue({ isAuthenticated: true, loading: false, logout } as never);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("regular page authentication", () => {
   it.each(["/", "/friends", "/calendar", "/map", "/stats", "/upload", "/detail/1", "/edit/1", "/404", "/unknown"])("shows logout on %s", path => {
@@ -66,5 +69,68 @@ describe("regular page authentication", () => {
     expect(screen.queryByRole("button", { name: "登出" })).toBeNull();
     expect(screen.queryByText("首頁內容")).toBeNull();
     expect(window.location.pathname).toBe("/");
+  });
+});
+
+describe("landing Google sign-in", () => {
+  beforeEach(() => {
+    vi.mocked(useAuth).mockReturnValue({ isAuthenticated: false, loading: false, logout } as never);
+    window.history.replaceState({}, "", "/?src=ig");
+  });
+
+  const browserPanel = "在瀏覽器開啟 WaveShare";
+
+  it.each(["Safari/604.1", "CriOS/143.0.0.0 Mobile/15E148 Safari/604.1"])("keeps direct login in iOS %s", userAgent => {
+    vi.stubGlobal("navigator", { userAgent: `Mozilla/5.0 (iPhone) ${userAgent}` });
+    render(<App />);
+    for (const login of screen.getAllByRole("link", { name: /登入/ })) {
+      expect(login.getAttribute("href")).toBe("/api/auth/google");
+    }
+    expect(screen.queryByRole("region", { name: browserPanel })).toBeNull();
+  });
+
+  it.each(["Instagram 360", "Barcelona 360", "FBAN/FBIOS", "FBAV/508.0", "Messenger", "Line/15.0"])(
+    "routes all login links to the Safari handoff for iOS %s",
+    userAgent => {
+      vi.stubGlobal("navigator", { userAgent: `Mozilla/5.0 (iPhone) ${userAgent}` });
+      render(<App />);
+      const loginLinks = screen.getAllByRole("link", { name: /登入/ });
+      expect(loginLinks).toHaveLength(3);
+      for (const login of loginLinks) {
+        expect(login.getAttribute("href")).toBe("#open-in-browser");
+      }
+      expect(screen.getByRole("region", { name: browserPanel }).id).toBe("open-in-browser");
+      expect(screen.getByRole("link", { name: "用 Safari 開啟" }).getAttribute("href"))
+        .toBe(`x-safari-https://${window.location.host}/?src=ig`);
+      expect(screen.getByText(/⋯.*在外部瀏覽器開啟/)).toBeTruthy();
+    },
+  );
+
+  it("offers Chrome and copies the original campaign link on Android", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 15) Instagram 360", clipboard: { writeText } });
+    window.history.replaceState({}, "", "/?src=ig&campaign=summer");
+    render(<App />);
+    expect(screen.getByRole("link", { name: "用 Chrome 開啟" }).getAttribute("href"))
+      .toBe(`intent://${window.location.host}/?src=ig&campaign=summer#Intent;scheme=https;package=com.android.chrome;end`);
+    expect(screen.getByText(/⋮.*在外部瀏覽器開啟/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "複製連結" }));
+    expect((await screen.findByRole("status")).textContent).toBe("已複製連結。");
+    expect(writeText.mock.calls).toEqual([[`${window.location.origin}/?src=ig&campaign=summer`]]);
+  });
+
+  it("shows a selectable link when the clipboard is unavailable", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone) Barcelona 360" });
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "複製連結" }));
+    const link = await screen.findByRole<HTMLInputElement>("textbox", { name: "WaveShare 連結" });
+    expect(link.value).toBe(`${window.location.origin}/?src=ig`);
+  });
+
+  it("offers a manual retry after a failed Google callback", () => {
+    window.history.replaceState({}, "", "/?authError=google");
+    render(<App />);
+    expect(screen.getByRole("alert").textContent).toMatch(/同一個瀏覽器重新開始登入/);
+    expect(screen.getByRole("link", { name: "登入" }).getAttribute("href")).toBe("/api/auth/google");
   });
 });

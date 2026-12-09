@@ -103,7 +103,9 @@ describe("Google OAuth", () => {
   it("rejects cross-origin starts, malformed codes, and tampered invite state", async () => {
     expect((await startInvite(inviteCode, "https://example.com")).status).toBe(403);
     expect((await startInvite("//example.com")).status).toBe(400);
-    expect((await inviteCallback(cookie => cookie.replace(inviteCode, "b".repeat(64)))).status).toBe(400);
+    const response = await inviteCallback(cookie => cookie.replace(inviteCode, "b".repeat(64)));
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/?authError=google");
     expect(googleFetch).not.toHaveBeenCalled();
     expect(acceptFriendInvite).not.toHaveBeenCalled();
   });
@@ -143,8 +145,21 @@ describe("Google OAuth", () => {
   ])("rejects a mismatched or missing state and clears its cookie: %j", async ({ state, cookie }) => {
     const response = await httpFetch(`${origin}/api/auth/google/callback?code=test-code&state=${state}`, {
       headers: cookie ? { Cookie: `${GOOGLE_STATE_COOKIE}=${cookie}` } : {},
+      redirect: "manual",
     });
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/?authError=google");
+    expect(response.headers.get("set-cookie")).toContain(`${GOOGLE_STATE_COOKIE}=;`);
+    expect(googleFetch).not.toHaveBeenCalled();
+    expect(upsertUser).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "&error=access_denied&code=test-code"])("redirects provider errors and missing codes: %s", async query => {
+    const response = await httpFetch(`${origin}/api/auth/google/callback?state=matching-state${query}`, {
+      headers: { Cookie: `${GOOGLE_STATE_COOKIE}=matching-state` }, redirect: "manual",
+    });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/?authError=google");
     expect(response.headers.get("set-cookie")).toContain(`${GOOGLE_STATE_COOKIE}=;`);
     expect(googleFetch).not.toHaveBeenCalled();
     expect(upsertUser).not.toHaveBeenCalled();
@@ -185,7 +200,8 @@ describe("Google OAuth", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     googleFetch.mockResolvedValueOnce(Response.json({ error: "bad_verification_code" }));
     const response = await callback();
-    expect(response.status).toBe(502);
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/?authError=google");
     expect(upsertUser).not.toHaveBeenCalled();
     expect(response.headers.getSetCookie()).toHaveLength(1);
     expect(log).toHaveBeenCalledWith("[OAuth] Google callback failed");
@@ -202,15 +218,20 @@ describe("Google OAuth", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     googleFetch.mockResolvedValueOnce(Response.json({ access_token: "test-token" }))
       .mockResolvedValueOnce(Response.json({ ...profile, sub }));
-    expect((await callback()).status).toBe(502);
+    const response = await callback();
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/?authError=google");
     expect(upsertUser).not.toHaveBeenCalled();
   });
 
-  it("returns a configuration error without contacting Google when credentials are absent", async () => {
+  it("handles absent credentials without contacting Google", async () => {
     const original = ENV.googleClientId;
     ENV.googleClientId = "";
     try {
       expect((await httpFetch(`${origin}/api/auth/google`)).status).toBe(503);
+      const response = await callback();
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("/?authError=google");
       expect(googleFetch).not.toHaveBeenCalled();
     } finally { ENV.googleClientId = original; }
   });

@@ -10,6 +10,7 @@ import { ENV } from "./env.js";
 import { sdk } from "./sdk.js";
 
 export const GOOGLE_STATE_COOKIE = "google_oauth_state";
+const GOOGLE_LOGIN_RETRY_URL = "/?authError=google";
 
 function callbackUrl(req: Request) {
   if (ENV.googleCallbackUrl) return ENV.googleCallbackUrl;
@@ -72,16 +73,16 @@ export function registerOAuthRoutes(app: Express) {
       !FRIEND_INVITE_CODE.test(inviteCode) || !signature || extra !== undefined ||
       !matches(inviteStateSignature(state, inviteCode), signature)
     ))) {
-      res.status(400).json({ error: "Invalid OAuth state" });
+      res.redirect(302, GOOGLE_LOGIN_RETRY_URL);
       return;
     }
     const code = typeof req.query.code === "string" ? req.query.code : "";
-    if (!code) {
-      res.status(400).json({ error: "Google authorization code is required" });
+    if (req.query.error !== undefined || !code) {
+      res.redirect(302, GOOGLE_LOGIN_RETRY_URL);
       return;
     }
     if (!ENV.googleClientId || !ENV.googleClientSecret || !ENV.cookieSecret) {
-      res.status(503).json({ error: "Google login is not configured" });
+      res.redirect(302, GOOGLE_LOGIN_RETRY_URL);
       return;
     }
     let openId: string;
@@ -102,7 +103,7 @@ export function registerOAuthRoutes(app: Express) {
       res.cookie(COOKIE_NAME, session, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
     } catch {
       console.error("[OAuth] Google callback failed");
-      res.status(502).json({ error: "Google login failed. Please try again." });
+      res.redirect(302, GOOGLE_LOGIN_RETRY_URL);
       return;
     }
 
