@@ -15,6 +15,7 @@ ADR 記下「要改什麼、有哪些取捨、上線前要確認什麼」。**�
 | ADR-009 | 從外部查詢浪況並隨日誌保存 | 已接受；[PR #20](https://github.com/ChristingChang/waveshare/pull/20) 及部署修正 [PR #22](https://github.com/ChristingChang/waveshare/pull/22) 已合併到主分支 | 未驗證 |
 | ADR-010 | 在瀏覽器擷取影片畫面並存為紀錄照片 | 已接受；[PR #24](https://github.com/ChristingChang/waveshare/pull/24) 已合併到主分支 | 未驗證 |
 | ADR-011 | 在 Google 登入前後接續浪友邀請 | 已接受；[PR #28](https://github.com/ChristingChang/waveshare/pull/28) 已合併到主分支 | 未驗證 |
+| ADR-012 | 只在建立帳號時記錄註冊來源 | 已接受；[PR #43](https://github.com/ChristingChang/waveshare/pull/43) 已合併到主分支 | 未驗證 |
 
 ## ADR-001：新影片改由瀏覽器直接傳到 Cloudflare R2
 
@@ -69,6 +70,7 @@ ADR 記下「要改什麼、有哪些取捨、上線前要確認什麼」。**�
 **後續調整。** [PR #9](https://github.com/ChristingChang/waveshare/pull/9) 在登入後的頁面上方加了「登出」，也移除了未登入時自動跳到 Google 的做法；[PR #17](https://github.com/ChristingChang/waveshare/pull/17) 將未登入畫面改為有示範資料的介紹頁。登出後會顯示介紹頁，按「使用 Google 登入」才前往 Google。原有的 Google 登入方式不變。
 
 - **登入網址：** WaveShare 從 `/api/auth/google` 把使用者送往 Google，Google 授權後回到 `/api/auth/google/callback`。
+- **同一個瀏覽器完成登入：** [PR #47](https://github.com/ChristingChang/waveshare/pull/47) 保留瀏覽器暫存的登入核對碼，回站時必須核對成功才可登入。IG、Threads 等 App 內會先提示換到外部瀏覽器，再開始 Google 登入；若回站核對失敗，會回介紹頁提示重試。
 - **部署設定：** 設定 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` 與維持登入用的 `SESSION_SECRET`。`GOOGLE_CALLBACK_URL` 可選填；未填時，WaveShare 用發起登入的網站網址組成返回網址。這個返回網址必須和 Google 後台登記的完全一致。
 
 ## ADR-005：影片只給本人播放
@@ -175,6 +177,18 @@ ADR 記下「要改什麼、有哪些取捨、上線前要確認什麼」。**�
 **取捨。** 同一條連結可給多人使用，拿到轉傳連結並登入的人也能加入，無須再等邀請人同意。網站沿用原本的好友關係，不重複建立，也不讓使用者加自己為好友。這個連結只用於加好友，不授予日誌存取權；紀錄仍按 [ADR-006](#adr-006逐筆分享給指定好友) 逐筆分享。短效的是登入時暫存的資料，不是邀請連結。
 
 **上線前。** [依部署教學](DEPLOY.zh-TW.md#6-初始化--更新資料庫)先執行 [`drizzle/manual/0007_friend_invites.sql`](../drizzle/manual/0007_friend_invites.sql)，再用另一個帳號驗證邀請登入與一般登入各自回到正確的頁面。
+
+## ADR-012：只在建立帳號時記錄註冊來源
+
+**狀態：已接受。** [PR #43](https://github.com/ChristingChang/waveshare/pull/43) 已合併到主分支；本文未驗證正式站。
+
+**背景。** 維護者想比較從 IG、Threads 等連結來的新浪友，有多少人註冊、又有多少人開始記錄。
+
+**決策。** 瀏覽器用 Cookie（瀏覽器暫存資料）留下第一個有效的來源標記，不把標記傳給 Google。WaveShare 在 Google 登入回站並通過核對後讀取標記，只在建立新帳號時寫入 TiDB 的 `users.signupSource` 欄位；登入成功後清除暫存。用各帳號最早建立且仍保留的紀錄判斷是否曾開始記錄，不額外建立統計資料表。
+
+**取捨。** 不追蹤每次造訪，也不改寫或補填既有帳號。沒有有效標記，或切換瀏覽器時沒有帶上原網址的標記且新瀏覽器沒有暫存來源，就不會記下該來源。若浪友刪除所有紀錄，就不再計入有紀錄的人數。
+
+**上線前。** 先依[部署教學](DEPLOY.zh-TW.md#6-初始化--更新資料庫)新增欄位，再用測試帳號確認新帳號只記一次、既有帳號不改寫。
 
 ## 切換時的依賴與待確認事項
 
