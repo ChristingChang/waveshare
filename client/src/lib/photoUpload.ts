@@ -22,13 +22,55 @@ export function photoFileError(file: File) {
 }
 
 // Most browsers other than Safari cannot show HEIC, so convert it to JPEG before upload.
-export async function toDisplayablePhoto(file: File): Promise<File> {
+const conversions = new WeakMap<File, Promise<File>>();
+
+export function toDisplayablePhoto(file: File): Promise<File> {
+  let conversion = conversions.get(file);
+  if (!conversion) {
+    conversion = convertPhoto(file);
+    conversion.catch(() => conversions.delete(file));
+    conversions.set(file, conversion);
+  }
+  return conversion;
+}
+
+async function convertPhoto(file: File): Promise<File> {
   const type = photoContentType(file);
   if (type !== "image/heic" && type !== "image/heif") return file;
-  const { default: heic2any } = await import("heic2any");
-  const converted = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.9 });
-  const blob = Array.isArray(converted) ? converted[0] : converted;
+  const blob = await heicToJpeg(file);
   return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+}
+
+let heicQueue: Promise<unknown> = Promise.resolve();
+
+// heic2any never removes its worker "message" listeners, and each one keeps the decoded
+// pixels alive. Convert one photo at a time and remove the listeners it added.
+function heicToJpeg(file: File): Promise<Blob> {
+  const run = heicQueue.then(async () => {
+    const { default: heic2any } = await import("heic2any");
+    const worker = (globalThis as { __heic2any__worker?: Worker }).__heic2any__worker;
+    const added: Parameters<Worker["addEventListener"]>[] = [];
+    const addEventListener = worker?.addEventListener;
+    if (worker && addEventListener) {
+      worker.addEventListener = ((...args: Parameters<Worker["addEventListener"]>) => {
+        added.push(args);
+        addEventListener.apply(worker, args);
+      }) as Worker["addEventListener"];
+    }
+    try {
+      // heic2any hangs if its own file read fails, so read the file here where errors reject.
+      const bytes = new Blob([await file.arrayBuffer()]);
+      const converted = await heic2any({ blob: bytes, toType: "image/jpeg", quality: 0.9 });
+      return Array.isArray(converted) ? converted[0] : converted;
+    } finally {
+      if (worker && addEventListener) {
+        delete (worker as Partial<Worker>).addEventListener;
+        added.forEach(([type, listener, options]) => worker.removeEventListener(type, listener, options));
+      }
+    }
+  });
+  heicQueue = run.catch(() => undefined);
+  return run;
 }
 
 export async function uploadPhotos(
