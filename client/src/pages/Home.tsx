@@ -85,7 +85,7 @@ export default function Home() {
 
         {/* Recent Sessions */}
         <Card className="bg-card">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardHeader className="flex flex-row items-center justify-between pb-3 max-md:pr-20">
             <CardTitle className="text-lg text-card-foreground">最近紀錄</CardTitle>
             <Link href="/calendar">
               <Button variant="ghost" size="sm" className="text-primary">

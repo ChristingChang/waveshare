@@ -4,6 +4,7 @@ import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { detectInAppBrowser } from "@/lib/inAppBrowser";
 import { trpc } from "@/lib/trpc";
 import { FRIEND_INVITE_CODE, friendInvitePath } from "@shared/friendInvite";
 
@@ -67,9 +68,7 @@ export default function Invite({ code, isAuthenticated }: { code: string; isAuth
   const reason = isAuthenticated ? new URLSearchParams(search).get("joinError") : null;
   const invalid = !FRIEND_INVITE_CODE.test(code) || reason === "invalid";
   const self = reason === "self";
-  const userAgent = navigator.userAgent;
-  const isLine = /Line\//i.test(userAgent);
-  const isInApp = isLine || /Instagram|FBAN|FBAV|FB_IAB|Messenger/i.test(userAgent);
+  const inAppBrowser = detectInAppBrowser(navigator.userAgent);
   const error = invalid ? "這個浪友邀請連結無效。" : self ? "不能接受自己的浪友邀請。"
     : join.error?.message ?? (reason === "retry" ? "暫時無法加入浪友，請再試一次。" : null);
 
@@ -86,8 +85,8 @@ export default function Invite({ code, isAuthenticated }: { code: string; isAuth
             <Button disabled={join.isPending} onClick={() => join.mutate({ code })}>
               {join.isPending ? "加入中…" : "加入浪友"}
             </Button>
-          ) : isInApp ? (
-            <InviteExternalBrowser code={code} isLine={isLine} menuIcon={/Android/i.test(userAgent) ? "⋮" : "•••"} />
+          ) : inAppBrowser ? (
+            <InviteExternalBrowser code={code} isLine={inAppBrowser.isLine} menuIcon={inAppBrowser.platform === "android" ? "⋮" : "•••"} />
           ) : (
             <form action="/api/auth/google/invite" method="post">
               <input type="hidden" name="code" value={code} />
