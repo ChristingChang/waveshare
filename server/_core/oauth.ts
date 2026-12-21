@@ -4,12 +4,14 @@ import type { Express, Request, Response } from "express";
 import { TRPCError } from "@trpc/server";
 import { COOKIE_NAME, ONE_YEAR_MS } from "../../shared/const.js";
 import { FRIEND_INVITE_CODE, friendInvitePath } from "../../shared/friendInvite.js";
+import { normalizeSignupSource, SIGNUP_SOURCE_COOKIE } from "../../shared/signupSource.js";
 import * as db from "../db.js";
 import { getSessionCookieOptions } from "./cookies.js";
 import { ENV } from "./env.js";
 import { sdk } from "./sdk.js";
 
 export const GOOGLE_STATE_COOKIE = "google_oauth_state";
+const GOOGLE_LOGIN_RETRY_URL = "/?authError=google";
 
 function callbackUrl(req: Request) {
   if (ENV.googleCallbackUrl) return ENV.googleCallbackUrl;
@@ -64,24 +66,25 @@ export function registerOAuthRoutes(app: Express) {
   });
 
   app.get("/api/auth/google/callback", async (req, res) => {
+    const cookies = parse(req.headers.cookie ?? "");
     const [cookieState = "", inviteCode, signature, extra] =
-      (parse(req.headers.cookie ?? "")[GOOGLE_STATE_COOKIE] ?? "").split(".");
+      (cookies[GOOGLE_STATE_COOKIE] ?? "").split(".");
     res.clearCookie(GOOGLE_STATE_COOKIE, { ...getSessionCookieOptions(req), path: "/api/auth/google" });
     const state = typeof req.query.state === "string" ? req.query.state : "";
     if (!matches(cookieState, state) || (inviteCode !== undefined && (
       !FRIEND_INVITE_CODE.test(inviteCode) || !signature || extra !== undefined ||
       !matches(inviteStateSignature(state, inviteCode), signature)
     ))) {
-      res.status(400).json({ error: "Invalid OAuth state" });
+      res.redirect(302, GOOGLE_LOGIN_RETRY_URL);
       return;
     }
     const code = typeof req.query.code === "string" ? req.query.code : "";
-    if (!code) {
-      res.status(400).json({ error: "Google authorization code is required" });
+    if (req.query.error !== undefined || !code) {
+      res.redirect(302, GOOGLE_LOGIN_RETRY_URL);
       return;
     }
     if (!ENV.googleClientId || !ENV.googleClientSecret || !ENV.cookieSecret) {
-      res.status(503).json({ error: "Google login is not configured" });
+      res.redirect(302, GOOGLE_LOGIN_RETRY_URL);
       return;
     }
     let openId: string;
@@ -97,12 +100,19 @@ export function registerOAuthRoutes(app: Express) {
       const email = profile.email_verified === true && typeof profile.email === "string" ? profile.email : null;
       openId = `google:${profile.sub}`;
       const name = typeof profile.name === "string" ? profile.name : "";
-      await db.upsertUser({ openId, name, email, loginMethod: "google", lastSignedIn: new Date() });
+      const signupSource = normalizeSignupSource(cookies[SIGNUP_SOURCE_COOKIE]);
+      await db.upsertUser({
+        openId, name, email, loginMethod: "google", lastSignedIn: new Date(),
+        ...(signupSource ? { signupSource } : {}),
+      });
       const session = await sdk.createSessionToken(openId, { name });
       res.cookie(COOKIE_NAME, session, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
+      if (cookies[SIGNUP_SOURCE_COOKIE] !== undefined) {
+        res.clearCookie(SIGNUP_SOURCE_COOKIE, getSessionCookieOptions(req));
+      }
     } catch {
       console.error("[OAuth] Google callback failed");
-      res.status(502).json({ error: "Google login failed. Please try again." });
+      res.redirect(302, GOOGLE_LOGIN_RETRY_URL);
       return;
     }
 

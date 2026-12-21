@@ -18,8 +18,14 @@ WaveShare 浪旅誌讓浪友記下衝浪的日期、浪點和心得，選擇附�
 | 項目   | 主分支現況 |
 | ------ | ---------- |
 | 分享   | 新紀錄預設不分享。本人可逐筆選擇好友；指定好友只能查看紀錄及影片和照片（[PR #13](https://github.com/ChristingChang/waveshare/pull/13)）。 |
-| 影片與照片 | 影片可不填，每筆最多附 10 張私人照片（[PR #14](https://github.com/ChristingChang/waveshare/pull/14)）。檔案直接上傳到 Cloudflare R2；WaveShare 確認有權查看後才提供短效連結。 |
+| 影片與照片 | 影片可不填，每筆最多附 10 張私人照片。影片直接上傳到 Cloudflare R2 並顯示進度；只選影片時會同時嘗試擷取一張照片存進紀錄。WaveShare 確認有權查看後才提供短效檔案連結。 |
 | 登入   | 使用 Google 帳號；不需要 Manus 帳號，也不會自動接回舊 Manus 帳號的日誌（[PR #2](https://github.com/ChristingChang/waveshare/pull/2)）。 |
-| 資料庫 | 使用 TiDB Cloud 保存帳號、好友與衝浪紀錄；分享和照片所需的資料表須在部署前手動建立。 |
+| 介紹頁 | 未登入也能看浪況和圖卡示範，並了解紀錄預設不公開；浪況示範不是即時預報。 |
+| 邀請浪友 | 可把同一條邀請連結傳給多位朋友。對方用 Google 登入並加入，或已登入時直接按「加入浪友」。 |
+| 衝浪夥伴 | 新增或編輯紀錄可標記一起衝浪的好友。名單只有本人看得到，標記不會分享紀錄。 |
+| 資料庫 | 使用 TiDB Cloud 保存帳號、好友與衝浪紀錄；部署不會自動套用資料庫更新，請依部署教學手動執行。 |
+| 分享圖卡 | 紀錄圖卡依序用第一張紀錄照片、影片畫面、海浪插畫當背景；有存浪況就一併顯示（[PR #23](https://github.com/ChristingChang/waveshare/pull/23)、[PR #30](https://github.com/ChristingChang/waveshare/pull/30)）。做圖卡時擷取的畫面不會存進紀錄。 |
+
+想先看介面截圖，可參考[專案首頁](../README.md)。
 
 準備部署時，請依[部署教學](DEPLOY.zh-TW.md)和 [R2 設定教學](R2_SETUP.zh-TW.md)完成設定（包括關閉 R2 公開存取）。好友分享和照片功能未在實際的 Cloudflare R2 或正式資料庫上測試，請先在測試站確認。
